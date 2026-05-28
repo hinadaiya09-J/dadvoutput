@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Cryptocurrency Analysis</title>
+<script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Fira+Code:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#04080f;--bg2:#080f1c;--card:#0b1425;--card2:#0f1b30;
+  --border:#162035;--border2:#1d2d4a;
+  --accent:#00d4ff;--accent2:#7c3aed;--accent3:#f59e0b;
+  --green:#00e5a0;--red:#ff4466;
+  --text:#dde8f5;--text2:#7a99c2;--text3:#3d5580;
+  --font:'Syne',sans-serif;--mono:'Fira Code',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden}
+
+header{background:linear-gradient(135deg,#060d1a,#080f1f 60%,#060c18);
+  border-bottom:1px solid var(--border2);padding:0 32px;
+  display:flex;align-items:center;justify-content:space-between;height:68px;
+  position:sticky;top:0;z-index:100;backdrop-filter:blur(12px)}
+.logo{display:flex;align-items:center;gap:14px}
+.logo-icon{width:40px;height:40px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.logo-text{font-size:19px;font-weight:800;letter-spacing:-.5px;color:#fff}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 6px var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+nav{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 32px;display:flex;overflow-x:auto}
+.tab{padding:16px 24px;font-size:12px;font-weight:700;color:var(--text3);cursor:pointer;
+  border-bottom:2px solid transparent;white-space:nowrap;transition:all .2s;letter-spacing:.8px;text-transform:uppercase}
+.tab:hover{color:var(--text2)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+.page{display:none;padding:28px 32px;animation:fadeIn .3s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+#upload-gate{min-height:calc(100vh - 130px);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:36px;padding:40px}
+.upload-hero{text-align:center;max-width:580px}
+.upload-hero h1{font-size:40px;font-weight:800;letter-spacing:-1.5px;margin-bottom:14px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.upload-hero p{font-size:14px;color:var(--text2);line-height:1.8}
+.upload-hero .note{margin-top:12px;font-size:12px;font-family:var(--mono);color:var(--text3);
+  background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 16px;text-align:left}
+.upload-hero .note b{color:var(--accent)}
+.drop-zone{width:100%;max-width:500px;background:var(--card);border:2px dashed var(--border2);
+  border-radius:18px;padding:48px 32px;text-align:center;cursor:pointer;transition:all .3s;position:relative}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--accent);background:var(--card2);box-shadow:0 0 30px rgba(0,212,255,.1)}
+.drop-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.drop-icon{font-size:48px;margin-bottom:16px;display:block}
+.drop-label{font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px}
+.drop-hint{font-size:12px;color:var(--text3);font-family:var(--mono)}
+.drop-zone.done{border-color:var(--green);border-style:solid;background:rgba(0,229,160,.03)}
+.file-name{font-size:12px;color:var(--green);font-family:var(--mono);margin-top:12px;font-weight:600}
+.load-btn{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff;
+  padding:16px 52px;border-radius:12px;font-size:15px;font-weight:700;font-family:var(--font);
+  cursor:pointer;transition:all .3s;opacity:.4;pointer-events:none;letter-spacing:.5px}
+.load-btn.ready{opacity:1;pointer-events:all}
+.load-btn.ready:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,212,255,.35)}
+
+#loading-screen{display:none;min-height:calc(100vh - 130px);
+  flex-direction:column;align-items:center;justify-content:center;gap:24px}
+.spinner{width:72px;height:72px;border-radius:50%;border:3px solid transparent;
+  border-top-color:var(--accent);border-right-color:var(--accent2);
+  animation:spin 1s linear infinite;box-shadow:0 0 24px rgba(0,212,255,.25)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-title{font-size:18px;font-weight:800;letter-spacing:-1px}
+.loading-sub{font-size:12px;color:var(--text2);font-family:var(--mono)}
+
+.kpi-row{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-bottom:24px}
+.kpi-row-5{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:24px}
+.kpi-row-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:18px;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--c1),var(--c2))}
+.kpi-label{font-size:10px;color:var(--text3);font-weight:600;letter-spacing:.8px;text-transform:uppercase;margin-bottom:10px}
+.kpi-value{font-size:20px;font-weight:800;font-family:var(--mono);letter-spacing:-1px;margin-bottom:4px}
+.kpi-sub{font-size:11px;color:var(--text2)}
+.kpi-icon{position:absolute;right:14px;top:14px;font-size:22px;opacity:.3}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-bottom:20px}
+.grid12{display:grid;grid-template-columns:1.8fr 1fr;gap:20px;margin-bottom:20px}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px}
+.card-title{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.8px;
+  text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 5px var(--accent);flex-shrink:0}
+.dot-p{background:var(--accent2);box-shadow:0 0 5px var(--accent2)}
+.dot-g{background:var(--accent3);box-shadow:0 0 5px var(--accent3)}
+
+/* AXIS CONTROLS */
+.ctrl-bar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;
+  background:rgba(255,255,255,.018);border:1px solid var(--border);
+  border-radius:10px;padding:10px 14px;margin-bottom:12px}
+.ctrl-group{display:flex;flex-direction:column;gap:4px}
+.ctrl-group label{font-size:9px;color:var(--text3);font-family:var(--mono);
+  letter-spacing:.7px;text-transform:uppercase}
+.ctrl-group select{background:var(--bg2);color:var(--text);
+  border:1px solid var(--border2);border-radius:7px;
+  padding:5px 10px;font-family:var(--mono);font-size:11px;cursor:pointer;outline:none;
+  transition:border-color .2s}
+.ctrl-group select:hover{border-color:var(--accent)}
+.ctrl-badge{font-family:var(--mono);font-size:9px;font-weight:700;
+  padding:2px 7px;border-radius:4px;background:rgba(0,212,255,.12);
+  color:var(--accent);border:1px solid rgba(0,212,255,.25);white-space:nowrap;align-self:center}
+.ctrl-badge.p{background:rgba(124,58,237,.15);color:#a78bfa;border-color:rgba(124,58,237,.3)}
+.ctrl-badge.g{background:rgba(0,229,160,.1);color:var(--green);border-color:rgba(0,229,160,.25)}
+
+.tbl{width:100%;border-collapse:collapse;font-size:12px;font-family:var(--mono)}
+.tbl th{background:var(--bg2);padding:10px 14px;text-align:left;color:var(--text2);
+  border-bottom:1px solid var(--border2);font-weight:600;text-transform:uppercase;letter-spacing:.5px;font-size:10px}
+.tbl td{padding:9px 14px;border-bottom:1px solid var(--border);color:var(--text)}
+.tbl tr:hover td{background:var(--card2)}
+.tag{display:inline-block;padding:2px 9px;border-radius:5px;font-size:10px;font-weight:700}
+.tag-b{background:rgba(0,212,255,.12);color:var(--accent)}
+.tag-g{background:rgba(0,229,160,.12);color:var(--green)}
+.tag-r{background:rgba(255,68,102,.12);color:var(--red)}
+.tag-p{background:rgba(124,58,237,.12);color:#a78bfa}
+
+.insight{background:linear-gradient(135deg,rgba(0,212,255,.03),rgba(124,58,237,.03));
+  border-left:2px solid var(--accent);border-radius:0 10px 10px 0;
+  padding:13px 17px;margin-bottom:11px}
+.insight p{font-size:13px;line-height:1.7;color:var(--text2)}
+.insight p strong{color:var(--text)}
+.insight.p{border-left-color:var(--accent2)}
+.insight.g{border-left-color:var(--accent3)}
+
+.pill-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.pill{background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:7px 13px;font-size:12px}
+.pill span{font-family:var(--mono);color:var(--accent);font-weight:600}
+.pill.p span{color:#a78bfa}
+.pill.g span{color:var(--accent3)}
+
+.code{background:#02060e;border:1px solid var(--border);border-radius:10px;
+  padding:18px;font-family:var(--mono);font-size:11.5px;line-height:1.8;
+  overflow-x:auto;margin-bottom:14px;color:#8fafd0}
+.kw{color:#00d4ff}.fn{color:#00e5a0}.st{color:#ff79c6}.cm{color:#344d6e}.nb{color:#ffd700}
+
+.chart-desc{font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:10px;
+  padding:10px 14px;background:rgba(255,255,255,.025);border-radius:8px;border-left:3px solid var(--accent)}
+.chart-desc.purple{border-left-color:var(--accent2)}
+.chart-desc.gold{border-left-color:var(--accent3)}
+.chart-desc.green{border-left-color:var(--green)}
+.chart-desc .graph-type{font-family:var(--mono);font-size:10px;font-weight:700;
+  color:var(--accent);text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:4px}
+.chart-desc.purple .graph-type{color:#a78bfa}
+.chart-desc.gold .graph-type{color:var(--accent3)}
+.chart-desc.green .graph-type{color:var(--green)}
+.ml-badge{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;
+  padding:2px 8px;border-radius:4px;margin-bottom:6px;
+  background:rgba(124,58,237,.2);color:#a78bfa;border:1px solid rgba(124,58,237,.3)}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+@media(max-width:1200px){.kpi-row{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:900px){
+  .grid2,.grid3,.grid12{grid-template-columns:1fr}
+  .kpi-row,.kpi-row-5,.kpi-row-4{grid-template-columns:repeat(2,1fr)}
+  .page{padding:16px} nav{padding:0 16px} header{padding:0 16px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">₿</div>
+    <div><div class="logo-text">Cryptocurrency Analysis</div></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <div class="status-dot"></div>
+    <span id="meta-label" style="font-size:11px;color:var(--text3);font-family:var(--mono)">Awaiting results.json</span>
+  </div>
+</header>
+
+<nav id="nav" style="display:none">
+  <div class="tab active" data-page="overview">📊 Overview</div>
+  <div class="tab" data-page="preprocessing">🔧 Preprocessing</div>
+  <div class="tab" data-page="eda">🔍 EDA</div>
+  <div class="tab" data-page="clustering">🧠 ML Clustering</div>
+  <div class="tab" data-page="price">📈 Price Analysis</div>
+  <div class="tab" data-page="insights">💡 Insights</div>
+</nav>
+
+<div id="upload-gate">
+  <div class="upload-hero">
+    <h1>Load results.json</h1>
+    <p>All analysis runs in Python. Drop the generated <code style="color:var(--accent);font-family:var(--mono)">results.json</code> here to visualise the results.</p>
+    <div class="note">
+      <b>Step 1 →</b> Run: <code>python main.py --market market.csv --price price.csv</code><br>
+      <b>Step 2 →</b> Drop the generated <code>results.json</code> below
+    </div>
+  </div>
+  <div class="drop-zone" id="drop-zone">
+    <input type="file" id="json-input" accept=".json">
+    <span class="drop-icon">📂</span>
+    <div class="drop-label">Drop results.json here</div>
+    <div class="drop-hint">or click to browse · generated by main.py</div>
+    <div class="file-name" id="drop-file-name"></div>
+  </div>
+  <button class="load-btn" id="load-btn" onclick="loadAndRender()">⚡ Render Dashboard</button>
+</div>
+
+<div id="loading-screen">
+  <div class="spinner"></div>
+  <div class="loading-title">Rendering Dashboard</div>
+  <div class="loading-sub">Building all Plotly charts...</div>
+</div>
+
+<div id="dashboard" style="display:none">
+
+<!-- ══════════════════════ OVERVIEW ══════════════════════ -->
+<div class="page active" id="overview">
+  <div class="kpi-row" id="kpi-overview"></div>
+
+  <div class="grid12">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Market Cap — Top 20 Coins</div>
+      <div class="chart-desc"><span class="graph-type">📊 Bar Chart · Plotly</span>Market capitalisation for top 20 coins. Use controls to switch orientation and sort order.</div>
+      <div class="ctrl-bar">
+        <div class="ctrl-group"><label>Orientation</label>
+          <select id="mc-orient"><option value="v">Vertical</option><option value="h">Horizontal</option></select></div>
+        <div class="ctrl-group"><label>Sort By</label>
+          <select id="mc-sort"><option value="mc">Market Cap ↓</option><option value="az">Symbol A→Z</option><option value="asc">Market Cap ↑</option></select></div>
+        <div class="ctrl-group"><label>Show Top</label>
+          <select id="mc-topn"><option value="10">Top 10</option><option value="20" selected>Top 20</option></select></div>
+        <span class="ctrl-badge">Plotly Interactive</span>
+      </div>
+      <div id="p-mc-bar" style="height:280px"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot dot-p"></span>Market Dominance Share</div>
+      <div class="chart-desc purple"><span class="graph-type">🍩 Donut / Pie Chart · Plotly</span>Percentage share of total market cap.</div>
+      <div class="ctrl-bar">
+        <div class="ctrl-group"><label>Chart Type</label>
+          <select id="dom-type"><option value="donut">Donut</option><option value="pie">Pie</option></select></div>
+        <div class="ctrl-group"><label>Show Top</label>
+          <select id="dom-topn"><option value="4">Top 4</option><option value="6" selected>Top 6</option><option value="10">Top 10</option></select></div>
+        <span class="ctrl-badge p">Plotly Interactive</span>
+      </div>
+      <div id="p-dom-pie" style="height:260px"></div>
+    </div>
+  </div>
+
+  <div class="grid3">
+    <div class="card">
+      <div class="card-title"><span class="dot dot-g"></span>YTD Price Change Distribution</div>
+      <div class="chart-desc gold"><span class="graph-type">📊 Histogram · Plotly</span>Coins per YTD return bracket.</div>
+      <div class="ctrl-bar">
+        <div class="ctrl-group"><label>Orientation</label>
+          <select id="ytd-orient"><option value="v">Vertical</option><option value="h">Horizontal</option></select></div>
+        <span class="ctrl-badge g">Plotly Interactive</span>
+      </div>
+      <div id="p-ytd-hist" style="height:220px"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>24h Trading Volume — Top Coins</div>
+      <div class="chart-desc"><span class="graph-type">📊 Bar Chart · Plotly</span>USD traded in last 24h.</div>
+      <div class="ctrl-bar">
+        <div class="ctrl-group"><label>Orientation</label>
+          <select id="vol-orient"><option value="h" selected>Horizontal</option><option value="v">Vertical</option></select></div>
+        <div class="ctrl-group"><label>Show Top</label>
+          <select id="vol-topn"><option value="5">Top 5</option><option value="10" selected>Top 10</option><option value="20">Top 20</option></select></div>
+        <span class="ctrl-badge">Plotly Interactive</span>
+      </div>
+      <div id="p-vol-bar" style="height:220px"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot dot-p"></span>Price vs CMC Rank — Top 20</div>
+      <div class="chart-desc purple"><span class="graph-type">⚬ Scatter · Plotly</span>Choose X and Y axes.</div>
+      <div class="ctrl-bar">
+        <div class="ctrl-group"><label>X Axis</label>
+          <select id="rank-x"><option value="Rank">CMC Rank</option><option value="Dom">Dominance %</option><option value="YTD">YTD Change %</option></select></div>
+        <div class="ctrl-group"><label>Y Axis</label>
+          <select id="rank-y"><option value="logPrice" selected>log₁₀(Price)</option><option value="MC">Market Cap</option><option value="Vol24h">Volume 24h</option><option value="Dom">Dominance %</option></select></div>
+        <span class="ctrl-badge p">Plotly Interactive</span>
+      </div>
+      <div id="p-price-rank" style="height:220px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ PREPROCESSING ══════════════════════ -->
+<div class="page" id="preprocessing">
+  <div class="grid2" style="margin-bottom:20px">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Market Dataset · Column Types & Null Audit</div>
+      <div id="missing-market-chart"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot dot-p"></span>Price Dataset · Type Conversions & Null Audit</div>
+      <div id="missing-price-chart"></div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title"><span class="dot dot-g"></span>Pipeline Details · Market</div>
+      <div class="pill-row" id="market-meta-pills"></div>
+      <div class="code">
+<span class="cm"># Step 1 — Load</span>
+market_df = pd.<span class="fn">read_csv</span>(<span class="st">'market.csv'</span>)
+<span class="cm"># Step 2 — Cast numerics</span>
+<span class="kw">for</span> col <span class="kw">in</span> NUM_COLS:
+    df[col] = pd.<span class="fn">to_numeric</span>(df[col], errors=<span class="st">'coerce'</span>)
+<span class="cm"># Step 3 — Fill nulls with median</span>
+df.<span class="fn">fillna</span>(df.<span class="fn">median</span>(), inplace=<span class="nb">True</span>)
+<span class="cm"># Step 4 — log1p + StandardScaler</span>
+X_log = np.<span class="fn">log1p</span>(np.<span class="fn">clip</span>(X, <span class="nb">0</span>, <span class="nb">None</span>))
+X_scaled = StandardScaler().<span class="fn">fit_transform</span>(X_log)
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot dot-p"></span>Pipeline Details · Price</div>
+      <div class="pill-row" id="price-meta-pills"></div>
+      <div class="code">
+<span class="cm"># Step 1 — Load</span>
+price_df = pd.<span class="fn">read_csv</span>(<span class="st">'price.csv'</span>)
+<span class="cm"># Step 2 — Strip commas & % signs</span>
+<span class="kw">for</span> col <span class="kw">in</span> [<span class="st">'Price','Open','High','Low'</span>]:
+    df[col] = df[col].<span class="fn">str.replace</span>(<span class="st">','</span>,<span class="st">''</span>).<span class="fn">astype</span>(<span class="nb">float</span>)
+df[<span class="st">'Change_pct'</span>] = df[<span class="st">'Change %'</span>].<span class="fn">str.replace</span>(<span class="st">'%'</span>,<span class="st">''</span>).<span class="fn">astype</span>(<span class="nb">float</span>)
+<span class="cm"># Step 3 — Parse dates, sort</span>
+df[<span class="st">'Date'</span>] = pd.<span class="fn">to_datetime</span>(df[<span class="st">'Date'</span>])
+df = df.<span class="fn">sort_values</span>(<span class="st">'Date'</span>)
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ EDA ══════════════════════ -->
+<div class="page" id="eda">
+  <div class="kpi-row-4" id="kpi-eda"></div>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Market Cap Distribution</div>
+      <div class="chart-desc"><span class="graph-type">📊 Histogram · Plotly</span>Coins per market cap range (log bins).</div>
+      <div class="ctrl-bar">
+        <div class="ctrl-group"><label>Orientation</label>
+          <select id="mchist-orient"><option value="v">Vertical</option><option value="h">Horizontal</option></select></div>
+        <span class="ctrl-badge">Plotly Interactive</span>
+      </div>
+      <div id="p-mc-hist" style="height:240px"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot dot-p"></span>Coin Price Distribution</div>
+      <div class="chart-desc purple"><span class="graph-type">📊 Histogram · Plotly</span>Coins per price range (log bins).</div>
+      <div class="ctrl-bar">
+        <div class="ctrl-group"><label>Orientation</label>
+          <select id="phist-orient"><option value="v">Vertical</option><option value="h">Horizontal</option></select></div>
+        <span class="ctrl-badge p">Plotly Interactive</span>
+      </div>
+      <div id="p-price-hist" style="height:240px"></div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title"><span class="dot dot-g"></span>Feature Correlation Heatmap</div>
+      <div class="chart-desc gold"><span class="graph-type">🟦 Heatmap · Plotly</span>Pearson correlation — hover for exact values. Blue = positive, red = negative.</div>
+      <div id="p-corr" style="height:310px"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Top 20 Coins — YTD Return</div>
+      <div class="chart-desc"><span class="graph-type">📊 Bar Chart · Plotly</span>YTD % change. Switch Y axis to compare other metrics.</div>
+      <div class="ctrl-bar">
+        <div class="ctrl-group"><label>Y Axis</label>
+          <select id="ytdtop-y"><option value="YTD" selected>YTD Change %</option><option value="MC">Market Cap</option><option value="Vol24h">Volume 24h</option><option value="Dom">Dominance %</option><option value="Price">Price (USD)</option></select></div>
+        <div class="ctrl-group"><label>Sort</label>
+          <select id="ytdtop-sort"><option value="mc">By Market Cap</option><option value="val">By Value ↓</option><option value="az">Symbol A→Z</option></select></div>
+        <span class="ctrl-badge">Plotly Interactive</span>
+      </div>
+      <div id="p-ytd-top20" style="height:280px"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span class="dot dot-p"></span>Top 20 Coins — Full Statistics Table</div>
+    <div style="overflow-x:auto"><table class="tbl" id="top20-table"></table></div>
+  </div>
+</div>
+
+<!-- ══════════════════════ CLUSTERING ══════════════════════ -->
+<div class="page" id="clustering">
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title"><span class="dot dot-p"></span>PCA Scatter — Coin Clusters</div>
+      <div class="chart-desc purple">
+        <span class="ml-badge">🤖 PCA</span><span class="ml-badge" style="background:rgba(0,212,255,.15);color:var(--accent);border-color:rgba(0,212,255,.3)">🎯 K-Means</span>
+        <span class="graph-type">⚬ Scatter · Plotly</span>Coins in 2D PCA space, coloured by cluster. Hover for coin name.
+      </div>
+      <div class="ctrl-bar">
+        <div class="ctrl-group"><label>Point Size</label>
+          <select id="pca-size"><option value="6">Small</option><option value="9" selected>Medium</option><option value="13">Large</option></select></div>
+        <div class="ctrl-group"><label>Labels</label>
+          <select id="pca-labels"><option value="none" selected>None</option><option value="show">Show Symbols</option></select></div>
+        <span class="ctrl-badge p">Plotly Interactive</span>
+      </div>
+      <div id="p-pca-scatter" style="height:360px"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot dot-p"></span>Interactive Scatter Explorer</div>
+      <div class="chart-desc purple">
+        <span class="ml-badge">📊 Plotly</span>
+        <span class="graph-type">⚬ Scatter · Plotly</span>Pick any X, Y and colour axis from all 5 market features.
+      </div>
+      <div class="ctrl-bar">
+        <div class="ctrl-group"><label>X Axis</label><select id="scatter-x"></select></div>
+        <div class="ctrl-group"><label>Y Axis</label><select id="scatter-y"></select></div>
+        <div class="ctrl-group"><label>Color By</label><select id="scatter-color"></select></div>
+        <div class="ctrl-group"><label>Scale</label>
+          <select id="scatter-log">
+            <option value="none">Linear</option><option value="x">Log X</option>
+            <option value="y">Log Y</option><option value="both" selected>Log Both</option>
+          </select></div>
+        <span class="ctrl-badge p">Plotly Interactive</span>
+      </div>
+      <div id="p-explorer" style="height:320px"></div>
+    </div>
+  </div>
+  <div class="grid3">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Cluster Size Breakdown</div>
+      <div class="chart-desc"><span class="ml-badge">🎯 K-Means</span><span class="graph-type">🍩 Donut · Plotly</span></div>
+      <div class="ctrl-bar">
+        <div class="ctrl-group"><label>Type</label>
+          <select id="cpie-type"><option value="donut">Donut</option><option value="pie">Pie</option></select></div>
+        <span class="ctrl-badge">Plotly Interactive</span>
+      </div>
+      <div id="p-cluster-pie" style="height:230px"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot dot-g"></span>PCA — Variance Explained</div>
+      <div class="chart-desc gold"><span class="ml-badge">🤖 PCA</span><span class="graph-type">📊 Bar · Plotly</span></div>
+      <div id="p-pca-var" style="height:190px"></div>
+      <div class="insight" style="margin-top:12px"><p id="pca-insight-text"></p></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Cluster Stats Comparison</div>
+      <div class="chart-desc"><span class="ml-badge">🎯 K-Means</span><span class="graph-type">📊 Bar · Plotly</span>Switch metric to compare clusters.</div>
+      <div class="ctrl-bar">
+        <div class="ctrl-group"><label>Metric</label>
+          <select id="cstat-metric">
+            <option value="avg_mc">Avg Market Cap</option>
+            <option value="avg_vol">Avg Volume 24h</option>
+            <option value="avg_price">Avg Price</option>
+            <option value="avg_ytd">Avg YTD %</option>
+          </select></div>
+        <span class="ctrl-badge">Plotly Interactive</span>
+      </div>
+      <div id="p-cluster-stat" style="height:190px"></div>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-title"><span class="dot"></span>Sample Coins from Each Cluster</div>
+    <div style="overflow-x:auto"><table class="tbl" id="cluster-table"></table></div>
+  </div>
+</div>
+
+<!-- ══════════════════════ PRICE ══════════════════════ -->
+<div class="page" id="price">
+  <div class="kpi-row-5" id="kpi-price"></div>
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-title"><span class="dot"></span>Bitcoin — Historical Price Timeline</div>
+    <div class="chart-desc"><span class="graph-type">📈 Line Chart · Plotly</span>Bitcoin's full price history. Switch Y axis to view other metrics.</div>
+    <div class="ctrl-bar">
+      <div class="ctrl-group"><label>Y Axis</label>
+        <select id="pline-y">
+          <option value="price" selected>Price (USD)</option>
+          <option value="change">Daily Change %</option>
+          <option value="vol">Rolling Volatility</option>
+        </select></div>
+      <div class="ctrl-group"><label>Chart Type</label>
+        <select id="pline-type"><option value="lines">Line</option><option value="lines+markers">Line + Dots</option></select></div>
+      <span class="ctrl-badge">Plotly Interactive</span>
+    </div>
+    <div id="p-price-line" style="height:320px"></div>
+  </div>
+  <div class="grid3">
+    <div class="card">
+      <div class="card-title"><span class="dot dot-g"></span>Daily % Change Distribution</div>
+      <div class="chart-desc green"><span class="graph-type">📊 Histogram · Plotly</span></div>
+      <div class="ctrl-bar">
+        <div class="ctrl-group"><label>Orientation</label>
+          <select id="chghist-orient"><option value="v">Vertical</option><option value="h">Horizontal</option></select></div>
+        <span class="ctrl-badge g">Plotly Interactive</span>
+      </div>
+      <div id="p-change-hist" style="height:220px"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot dot-p"></span>Monthly Average Price</div>
+      <div class="chart-desc purple"><span class="graph-type">📊 Bar Chart · Plotly</span></div>
+      <div class="ctrl-bar">
+        <div class="ctrl-group"><label>Chart Type</label>
+          <select id="monthly-type"><option value="bar">Bar</option><option value="line">Line</option></select></div>
+        <div class="ctrl-group"><label>Orientation</label>
+          <select id="monthly-orient"><option value="v" selected>Vertical</option><option value="h">Horizontal</option></select></div>
+        <span class="ctrl-badge p">Plotly Interactive</span>
+      </div>
+      <div id="p-monthly" style="height:220px"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot dot-g"></span>Rolling 30-Day Volatility</div>
+      <div class="chart-desc green"><span class="graph-type">📈 Line Chart · Plotly</span></div>
+      <div class="ctrl-bar">
+        <div class="ctrl-group"><label>Chart Type</label>
+          <select id="vol-type"><option value="lines">Line</option><option value="lines+markers">Line + Dots</option><option value="bar">Bar</option></select></div>
+        <span class="ctrl-badge g">Plotly Interactive</span>
+      </div>
+      <div id="p-volatility" style="height:220px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ INSIGHTS ══════════════════════ -->
+<div class="page" id="insights">
+  <div class="grid2">
+    <div class="card"><div class="card-title"><span class="dot"></span>Market Findings</div><div id="ins-market"></div></div>
+    <div class="card"><div class="card-title"><span class="dot dot-p"></span>ML Model Findings</div><div id="ins-ml"></div></div>
+  </div>
+  <div class="grid2" style="margin-top:20px">
+    <div class="card"><div class="card-title"><span class="dot dot-g"></span>Price Analysis Findings</div><div id="ins-price"></div></div>
+    <div class="card"><div class="card-title"><span class="dot"></span>Model Performance Metrics</div><div id="ins-model"></div></div>
+  </div>
+</div>
+
+</div><!-- /dashboard -->
+
+<script>
+// ═══════════════════════════════════════════════
+//  STATE & CONSTANTS
+// ═══════════════════════════════════════════════
+let R = null;
+const C  = ['#00d4ff','#7c3aed','#00e5a0','#f59e0b','#ff4466','#ff7b00','#a78bfa','#34d399'];
+const CK = ['#00d4ff','#7c3aed','#00e5a0','#f59e0b'];
+
+// ═══════════════════════════════════════════════
+//  PLOTLY BASE LAYOUT
+// ═══════════════════════════════════════════════
+function BL(extra){
+  return Object.assign({
+    paper_bgcolor:'transparent', plot_bgcolor:'transparent',
+    font:{family:"'Fira Code',monospace",color:'#7a99c2',size:11},
+    margin:{t:20,r:20,b:50,l:65},
+    xaxis:{gridcolor:'#162035',tickcolor:'#3d5580',tickfont:{color:'#3d5580'},zerolinecolor:'#1d2d4a'},
+    yaxis:{gridcolor:'#162035',tickcolor:'#3d5580',tickfont:{color:'#3d5580'},zerolinecolor:'#1d2d4a'},
+    legend:{font:{color:'#7a99c2',size:11},bgcolor:'transparent'},
+    hoverlabel:{bgcolor:'#0f1b30',bordercolor:'#1d2d4a',font:{family:"'Fira Code',monospace",color:'#dde8f5',size:12}}
+  }, extra||{});
+}
+const CFG = {responsive:true,displayModeBar:true,
+  modeBarButtonsToRemove:['toImage','sendDataToCloud'],displaylogo:false};
+
+// ═══════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════
+function fmtBig(v){
+  if(v>=1e12) return (v/1e12).toFixed(2)+'T';
+  if(v>=1e9)  return (v/1e9).toFixed(2)+'B';
+  if(v>=1e6)  return (v/1e6).toFixed(2)+'M';
+  if(v>=1e3)  return (v/1e3).toFixed(1)+'K';
+  return Number(v).toFixed(2);
+}
+function pill(val,lbl,cls=''){return `<div class="pill ${cls}"><span>${val}</span> ${lbl}</div>`;}
+function ins(text,cls=''){return `<div class="insight ${cls}"><p>${text}</p></div>`;}
+function edaKpi(lbl,val,c1,c2,icon=''){
+  return `<div class="kpi" style="--c1:${c1};--c2:${c2}">
+    <div class="kpi-label">${lbl}</div>
+    <div class="kpi-value" style="color:${c1}">${val}</div>
+    ${icon?`<div class="kpi-icon">${icon}</div>`:''}
+  </div>`;
+}
+function sel(id){return document.getElementById(id).value;}
+function on(id,fn){document.getElementById(id).addEventListener('change',fn);}
+
+// ═══════════════════════════════════════════════
+//  FILE UPLOAD
+// ═══════════════════════════════════════════════
+const inp=document.getElementById('json-input');
+inp.addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f) return;
+  if(!f.name.endsWith('.json')){alert('Please upload a .json file');return;}
+  document.getElementById('drop-file-name').textContent='✓ '+f.name;
+  document.getElementById('drop-zone').classList.add('done');
+  document.getElementById('load-btn').classList.add('ready');
+  inp._file=f;
+});
+const dz=document.getElementById('drop-zone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('drag'));
+dz.addEventListener('drop',e=>{
+  e.preventDefault();dz.classList.remove('drag');
+  const f=e.dataTransfer.files[0];
+  if(!f||!f.name.endsWith('.json')){alert('Please drop a .json file');return;}
+  document.getElementById('drop-file-name').textContent='✓ '+f.name;
+  document.getElementById('drop-zone').classList.add('done');
+  document.getElementById('load-btn').classList.add('ready');
+  inp._file=f;
+});
+async function loadAndRender(){
+  const f=inp._file; if(!f) return;
+  document.getElementById('upload-gate').style.display='none';
+  document.getElementById('loading-screen').style.display='flex';
+  await sleep(200);
+  const text=await f.text();
+  try{R=JSON.parse(text);}catch(e){alert('Invalid JSON: '+e.message);return;}
+  await sleep(300);
+  document.getElementById('loading-screen').style.display='none';
+  document.getElementById('nav').style.display='flex';
+  document.getElementById('dashboard').style.display='block';
+  document.getElementById('meta-label').textContent=
+    `${R.meta.market_rows.toLocaleString()} market rows · ${R.meta.price_rows.toLocaleString()} price rows · k=${R.meta.k}`;
+  renderAll();
+}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+// ═══════════════════════════════════════════════
+//  RENDER ALL
+// ═══════════════════════════════════════════════
+function renderAll(){
+  renderOverview(); renderPreprocessing();
+  renderEDA(); renderClustering(); renderPrice(); renderInsights();
+}
+
+// ══════════════════════════════════ OVERVIEW ══════
+function drawMcBar(){
+  const orient=sel('mc-orient'), sortBy=sel('mc-sort'), topn=+sel('mc-topn');
+  let data=[...R.top20].slice(0,topn);
+  if(sortBy==='az') data.sort((a,b)=>a.Symbol.localeCompare(b.Symbol));
+  else if(sortBy==='asc') data.sort((a,b)=>a.MC-b.MC);
+  else data.sort((a,b)=>b.MC-a.MC);
+  const isH=orient==='h';
+  const trace={type:'bar',
+    marker:{color:C.map(c=>c+'99'),line:{color:C,width:1.5}},
+    hovertemplate:'<b>%{'+( isH?'y':'x')+'}</b><br>Market Cap: $%{text}<extra></extra>',
+    text:data.map(r=>'$'+fmtBig(r.MC))
+  };
+  if(isH){trace.y=data.map(r=>r.Symbol);trace.x=data.map(r=>r.MC);trace.orientation='h';}
+  else{trace.x=data.map(r=>r.Symbol);trace.y=data.map(r=>r.MC);}
+  const layout=BL({showlegend:false,margin:{t:20,r:20,b:isH?40:50,l:isH?60:60},
+    xaxis:{gridcolor:'#162035',tickfont:{color:'#3d5580'},zerolinecolor:'#1d2d4a',
+      ...(isH?{tickformat:'.2s',tickprefix:'$'}:{})},
+    yaxis:{gridcolor:'#162035',tickfont:{color:'#3d5580'},zerolinecolor:'#1d2d4a',
+      ...(!isH?{tickformat:'.2s',tickprefix:'$'}:{})}
+  });
+  Plotly.react('p-mc-bar',[trace],layout,CFG);
+}
+function drawDomPie(){
+  const type=sel('dom-type'), topn=+sel('dom-topn');
+  const sorted=[...R.top20].sort((a,b)=>b.Dom-a.Dom).slice(0,topn);
+  const others=Math.max(0,100-sorted.reduce((s,r)=>s+r.Dom,0));
+  const labels=[...sorted.map(r=>r.Symbol),'Others'];
+  const values=[...sorted.map(r=>r.Dom),+others.toFixed(2)];
+  Plotly.react('p-dom-pie',[{labels,values,type:'pie',hole:type==='donut'?0.55:0,
+    marker:{colors:[...C.slice(0,topn),'#1d2d4a'],line:{color:'#04080f',width:2}},
+    textinfo:'label+percent',textfont:{color:'#dde8f5',size:11},
+    hovertemplate:'<b>%{label}</b><br>%{value:.2f}%<extra></extra>'
+  }],BL({margin:{t:10,r:10,b:10,l:10},showlegend:true,legend:{font:{color:'#7a99c2',size:11}}}),CFG);
+}
+function drawYtdHist(){
+  const isH=sel('ytd-orient')==='h';
+  const ytdC=R.ytd_hist.counts.map((_,i)=>i<3?'#ff4466':i<4?'#00d4ff':'#00e5a0');
+  const trace={type:'bar',
+    marker:{color:ytdC.map(c=>c+'66'),line:{color:ytdC,width:1.5}},
+    hovertemplate:'<b>%{'+(isH?'y':'x')+'}</b><br>Coins: %{'+(isH?'x':'y')+'}<extra></extra>'};
+  if(isH){trace.y=R.ytd_hist.labels;trace.x=R.ytd_hist.counts;trace.orientation='h';}
+  else{trace.x=R.ytd_hist.labels;trace.y=R.ytd_hist.counts;}
+  Plotly.react('p-ytd-hist',[trace],BL({showlegend:false,margin:{t:10,r:10,b:isH?40:55,l:isH?100:50}}),CFG);
+}
+function drawVolBar(){
+  const isH=sel('vol-orient')==='h', topn=+sel('vol-topn');
+  const data=R.top20.slice(0,topn);
+  const trace={type:'bar',
+    marker:{color:'rgba(124,58,237,.45)',line:{color:'#7c3aed',width:1.5}},
+    text:data.map(r=>'$'+fmtBig(r.Vol24h)),
+    hovertemplate:'<b>%{'+(isH?'y':'x')+'}</b><br>Vol 24h: $%{text}<extra></extra>'};
+  if(isH){trace.y=data.map(r=>r.Symbol);trace.x=data.map(r=>r.Vol24h);trace.orientation='h';}
+  else{trace.x=data.map(r=>r.Symbol);trace.y=data.map(r=>r.Vol24h);}
+  Plotly.react('p-vol-bar',[trace],BL({showlegend:false,margin:{t:10,r:80,b:isH?40:50,l:isH?60:50},
+    xaxis:{gridcolor:'#162035',tickfont:{color:'#3d5580'},zerolinecolor:'#1d2d4a',...(isH?{tickformat:'.2s',tickprefix:'$'}:{})},
+    yaxis:{gridcolor:'#162035',tickfont:{color:'#3d5580'},zerolinecolor:'#1d2d4a',...(!isH?{tickformat:'.2s',tickprefix:'$'}:{})}
+  }),CFG);
+}
+function drawRankScatter(){
+  const xKey=sel('rank-x'), yKey=sel('rank-y');
+  const getVal=(r,k)=>{
+    if(k==='logPrice') return Math.log10(Math.max(r.Price,1e-8));
+    if(k==='MC') return r.MC; if(k==='Vol24h') return r.Vol24h;
+    if(k==='Dom') return r.Dom; if(k==='YTD') return r.YTD; if(k==='Rank') return r.Rank;
+  };
+  const xLbl={Rank:'CMC Rank',Dom:'Dominance %',YTD:'YTD Change %'};
+  const yLbl={logPrice:'log₁₀(Price)',MC:'Market Cap',Vol24h:'Volume 24h',Dom:'Dominance %'};
+  Plotly.react('p-price-rank',[{
+    x:R.top20.map(r=>getVal(r,xKey)), y:R.top20.map(r=>getVal(r,yKey)),
+    mode:'markers+text', type:'scatter',
+    text:R.top20.map(r=>r.Symbol), textposition:'top center', textfont:{size:9,color:'#7a99c2'},
+    marker:{size:10,color:C.map(c=>c+'cc'),line:{color:'#04080f',width:1}},
+    hovertemplate:'<b>%{text}</b><br>'+xLbl[xKey]+': %{x:.2f}<br>'+yLbl[yKey]+': %{y:.2f}<extra></extra>'
+  }],BL({showlegend:false,
+    xaxis:{title:{text:xLbl[xKey],font:{color:'#3d5580',size:11}},gridcolor:'#162035',tickfont:{color:'#3d5580'},zerolinecolor:'#1d2d4a'},
+    yaxis:{title:{text:yLbl[yKey]||yKey,font:{color:'#3d5580',size:11}},gridcolor:'#162035',tickfont:{color:'#3d5580'},zerolinecolor:'#1d2d4a'}
+  }),CFG);
+}
+function renderOverview(){
+  const kpi=R.overview_kpis;
+  document.getElementById('kpi-overview').innerHTML=
+    `<div class="kpi" style="--c1:#00d4ff;--c2:#7c3aed"><div class="kpi-label">Total Coins</div>
+      <div class="kpi-value" style="color:#00d4ff">${kpi.total_coins.toLocaleString()}</div><div class="kpi-sub">In market dataset</div><div class="kpi-icon">🪙</div></div>
+    <div class="kpi" style="--c1:#00e5a0;--c2:#00d4ff"><div class="kpi-label">Total Market Cap</div>
+      <div class="kpi-value" style="color:#00e5a0">$${fmtBig(kpi.total_mc)}</div><div class="kpi-sub">Combined</div><div class="kpi-icon">💹</div></div>
+    <div class="kpi" style="--c1:#f59e0b;--c2:#ff7b00"><div class="kpi-label">BTC Price</div>
+      <div class="kpi-value" style="color:#f59e0b">$${kpi.btc_price.toLocaleString(undefined,{maximumFractionDigits:0})}</div><div class="kpi-sub">Bitcoin</div><div class="kpi-icon">₿</div></div>
+    <div class="kpi" style="--c1:#7c3aed;--c2:#a78bfa"><div class="kpi-label">ETH Price</div>
+      <div class="kpi-value" style="color:#a78bfa">$${kpi.eth_price.toLocaleString(undefined,{maximumFractionDigits:0})}</div><div class="kpi-sub">Ethereum</div><div class="kpi-icon">⟡</div></div>
+    <div class="kpi" style="--c1:#ff4466;--c2:#ff7b00"><div class="kpi-label">Avg YTD Change</div>
+      <div class="kpi-value" style="color:${kpi.avg_ytd>=0?'#00e5a0':'#ff4466'}">${kpi.avg_ytd>=0?'+':''}${kpi.avg_ytd}%</div><div class="kpi-sub">All coins</div><div class="kpi-icon">📈</div></div>
+    <div class="kpi" style="--c1:#00d4ff;--c2:#00e5a0"><div class="kpi-label">BTC Dominance</div>
+      <div class="kpi-value" style="color:#00d4ff">${kpi.btc_dominance}%</div><div class="kpi-sub">Bitcoin share</div><div class="kpi-icon">🏆</div></div>`;
+  drawMcBar(); drawDomPie(); drawYtdHist(); drawVolBar(); drawRankScatter();
+  on('mc-orient',drawMcBar); on('mc-sort',drawMcBar); on('mc-topn',drawMcBar);
+  on('dom-type',drawDomPie); on('dom-topn',drawDomPie);
+  on('ytd-orient',drawYtdHist);
+  on('vol-orient',drawVolBar); on('vol-topn',drawVolBar);
+  on('rank-x',drawRankScatter); on('rank-y',drawRankScatter);
+}
+
+// ══════════════════════════ PREPROCESSING ══════
+function renderPreprocessing(){
+  const mp=R.preprocessing.market,pp=R.preprocessing.price,meta=R.meta;
+  document.getElementById('missing-market-chart').innerHTML=`
+    <div class="pill-row">${pill(mp.rows_raw.toLocaleString(),'rows raw')}${pill(mp.cols,'total cols')}${pill(mp.fill_strategy,'null fill','g')}</div>
+    <table class="tbl"><tr><th>Column</th><th>dtype</th><th>Nulls</th><th>Median</th></tr>
+    ${Object.keys(mp.dtype_map).map(col=>{const n=mp.null_counts[col]??0,m=mp.medians[col]!==undefined?Number(mp.medians[col]).toLocaleString(undefined,{maximumFractionDigits:4}):'—';
+      return`<tr><td style="font-family:var(--mono);font-size:11px">${col}</td><td><span class="tag tag-b">${mp.dtype_map[col]}</span></td>
+      <td><span class="tag ${n>0?'tag-r':'tag-g'}">${n===0?'✓ 0':n}</span></td><td style="color:var(--text2)">${m}</td></tr>`;}).join('')}</table>`;
+  document.getElementById('missing-price-chart').innerHTML=`
+    <div class="pill-row">${pill(pp.rows_raw.toLocaleString(),'rows raw','p')}${pill(pp.cols,'cols','p')}${pill(pp.date_start+' → '+pp.date_end,'date range','p')}</div>
+    <table class="tbl"><tr><th>Column</th><th>Conversion</th><th>Nulls</th></tr>
+    ${Object.entries(pp.conversions).map(([col,conv])=>{const key=col.includes('Change')?'Change_pct':col.split('/')[0].trim();const n=pp.null_counts[key]??0;
+      return`<tr><td style="font-family:var(--mono);font-size:11px">${col}</td><td style="font-family:var(--mono);font-size:11px;color:var(--text2)">${conv}</td>
+      <td><span class="tag ${n>0?'tag-r':'tag-g'}">${n===0?'✓ 0':n}</span></td></tr>`;}).join('')}
+    ${Object.entries(pp.dtype_map).map(([col,dtype])=>`<tr><td style="font-family:var(--mono);font-size:11px">${col}</td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--text2)">cast → ${dtype}</td><td><span class="tag tag-g">✓ 0</span></td></tr>`).join('')}</table>`;
+  document.getElementById('market-meta-pills').innerHTML=pill(meta.market_rows.toLocaleString(),'rows')+pill(mp.cols,'columns')+pill(mp.numeric_cols.length,'numeric cols')+pill('log1p + StandardScaler','ML transform','g');
+  document.getElementById('price-meta-pills').innerHTML=pill(meta.price_rows.toLocaleString(),'rows','p')+pill(pp.cols,'columns','p')+pill('str → float64','type casts','p')+pill(pp.date_start,'date start','p');
+}
+
+// ══════════════════════════════════ EDA ══════
+function drawMcHist(){
+  const isH=sel('mchist-orient')==='h';
+  const trace={type:'bar',marker:{color:'rgba(0,212,255,.35)',line:{color:'#00d4ff',width:1.5}},
+    hovertemplate:'<b>%{'+(isH?'y':'x')+'}</b><br>Coins: %{'+(isH?'x':'y')+'}<extra></extra>'};
+  if(isH){trace.y=R.mc_hist.labels;trace.x=R.mc_hist.counts;trace.orientation='h';}
+  else{trace.x=R.mc_hist.labels;trace.y=R.mc_hist.counts;}
+  Plotly.react('p-mc-hist',[trace],BL({showlegend:false,margin:{t:10,r:10,b:isH?40:60,l:isH?100:50},
+    xaxis:{gridcolor:'#162035',tickfont:{color:'#3d5580',size:10},zerolinecolor:'#1d2d4a'},
+    yaxis:{gridcolor:'#162035',tickfont:{color:'#3d5580'},zerolinecolor:'#1d2d4a'}}),CFG);
+}
+function drawPriceHist(){
+  const isH=sel('phist-orient')==='h';
+  const trace={type:'bar',marker:{color:'rgba(124,58,237,.35)',line:{color:'#7c3aed',width:1.5}},
+    hovertemplate:'<b>%{'+(isH?'y':'x')+'}</b><br>Coins: %{'+(isH?'x':'y')+'}<extra></extra>'};
+  if(isH){trace.y=R.price_hist.labels;trace.x=R.price_hist.counts;trace.orientation='h';}
+  else{trace.x=R.price_hist.labels;trace.y=R.price_hist.counts;}
+  Plotly.react('p-price-hist',[trace],BL({showlegend:false,margin:{t:10,r:10,b:isH?40:60,l:isH?100:50},
+    xaxis:{gridcolor:'#162035',tickfont:{color:'#3d5580',size:10},zerolinecolor:'#1d2d4a'},
+    yaxis:{gridcolor:'#162035',tickfont:{color:'#3d5580'},zerolinecolor:'#1d2d4a'}}),CFG);
+}
+function drawYtdTop20(){
+  const yKey=sel('ytdtop-y'), sortBy=sel('ytdtop-sort');
+  let data=[...R.top20];
+  if(sortBy==='val') data.sort((a,b)=>b[yKey]-a[yKey]);
+  else if(sortBy==='az') data.sort((a,b)=>a.Symbol.localeCompare(b.Symbol));
+  const vals=data.map(r=>r[yKey]);
+  const isYTD=yKey==='YTD';
+  const barColors=isYTD?data.map(r=>r.YTD>=0?'rgba(0,229,160,.45)':'rgba(255,68,102,.45)'):C.map(c=>c+'66');
+  const borderColors=isYTD?data.map(r=>r.YTD>=0?'#00e5a0':'#ff4466'):C;
+  const yLabel={YTD:'YTD Change %',MC:'Market Cap (USD)',Vol24h:'Volume 24h',Dom:'Dominance %',Price:'Price (USD)'};
+  Plotly.react('p-ytd-top20',[{
+    x:data.map(r=>r.Symbol), y:vals, type:'bar',
+    marker:{color:barColors,line:{color:borderColors,width:1.5}},
+    hovertemplate:'<b>%{x}</b><br>'+yLabel[yKey]+': %{y:.2f}<extra></extra>'
+  }],BL({showlegend:false,margin:{t:20,r:10,b:40,l:70},
+    yaxis:{gridcolor:'#162035',tickfont:{color:'#3d5580'},zerolinecolor:'#1d2d4a',zeroline:isYTD,
+      title:{text:yLabel[yKey],font:{color:'#3d5580',size:10}}}
+  }),CFG);
+}
+function renderEDA(){
+  const me=R.market_eda, pe=R.price_eda;
+  document.getElementById('kpi-eda').innerHTML=
+    edaKpi('Mean Market Cap','$'+fmtBig(me['Market Cap'].mean),'#00d4ff','#7c3aed')+
+    edaKpi('Std Market Cap','$'+fmtBig(me['Market Cap'].std),'#7c3aed','#a78bfa')+
+    edaKpi('Median BTC Price','$'+pe.median.toLocaleString(undefined,{maximumFractionDigits:2}),'#f59e0b','#ff7b00')+
+    edaKpi('YTD Std Dev',me['Year Till Date Price Change Percentage'].std.toFixed(1)+'%','#00e5a0','#00d4ff');
+  drawMcHist(); drawPriceHist(); drawYtdTop20();
+  on('mchist-orient',drawMcHist);
+  on('phist-orient',drawPriceHist);
+  on('ytdtop-y',drawYtdTop20); on('ytdtop-sort',drawYtdTop20);
+  // Correlation Heatmap — fixed (no axis swap needed, it's symmetric)
+  const labels=R.corr.labels, matrix=R.corr.matrix;
+  Plotly.newPlot('p-corr',[{z:matrix,x:labels,y:labels,type:'heatmap',
+    colorscale:[[0,'#ff4466'],[0.5,'#0f1b30'],[1,'#00d4ff']],zmin:-1,zmax:1,
+    text:matrix.map(row=>row.map(v=>v.toFixed(2))),texttemplate:'%{text}',
+    textfont:{size:12,color:'#dde8f5'},
+    hovertemplate:'<b>%{y} × %{x}</b><br>r = %{z:.3f}<extra></extra>',
+    colorbar:{tickfont:{color:'#7a99c2',size:10},title:{text:'r',font:{color:'#7a99c2',size:11}},bgcolor:'transparent',bordercolor:'#162035'}
+  }],BL({margin:{t:20,r:70,b:60,l:80},
+    xaxis:{gridcolor:'#162035',tickfont:{color:'#7a99c2',size:11},zerolinecolor:'#1d2d4a'},
+    yaxis:{gridcolor:'#162035',tickfont:{color:'#7a99c2',size:11},zerolinecolor:'#1d2d4a',autorange:'reversed'}
+  }),CFG);
+  // Top20 table
+  document.getElementById('top20-table').innerHTML=
+    `<tr><th>#</th><th>Name</th><th>Symbol</th><th>Price</th><th>Market Cap</th><th>Vol 24h</th><th>Dominance</th><th>YTD %</th><th>Rank</th></tr>`+
+    R.top20.map((r,i)=>`<tr><td>${i+1}</td><td>${r.Name}</td>
+      <td><span class="tag tag-b">${r.Symbol}</span></td>
+      <td>$${r.Price.toLocaleString(undefined,{maximumFractionDigits:4})}</td>
+      <td>$${fmtBig(r.MC)}</td><td>$${fmtBig(r.Vol24h)}</td>
+      <td>${r.Dom.toFixed(2)}%</td>
+      <td><span class="tag ${r.YTD>=0?'tag-g':'tag-r'}">${r.YTD>=0?'+':''}${r.YTD}%</span></td>
+      <td>${r.Rank}</td></tr>`).join('');
+}
+
+// ══════════════════════════ CLUSTERING ══════
+function drawPcaScatter(){
+  const sz=+sel('pca-size'), showLbl=sel('pca-labels')==='show';
+  const km=R.kmeans, pca=R.pca, names=km.cluster_names;
+  const traces=[0,1,2,3].map(c=>({
+    x:pca.scatter.x.filter((_,i)=>pca.scatter.labels[i]===c),
+    y:pca.scatter.y.filter((_,i)=>pca.scatter.labels[i]===c),
+    text:(pca.scatter.coin_names||pca.scatter.x.map((_,i)=>`Coin ${i}`)).filter((_,i)=>pca.scatter.labels[i]===c),
+    mode:showLbl?'markers+text':'markers', type:'scatter',
+    name:names[c]||`Cluster ${c}`,
+    textfont:{size:8,color:CK[c]},textposition:'top center',
+    marker:{size:sz,color:CK[c]+'88',line:{color:CK[c],width:0.8}},
+    hovertemplate:'<b>%{text}</b><br>PC1: %{x:.2f}<br>PC2: %{y:.2f}<extra></extra>'
+  }));
+  Plotly.react('p-pca-scatter',traces,BL({margin:{t:20,r:20,b:60,l:60},
+    xaxis:{title:{text:'PC1',font:{color:'#3d5580',size:12}},gridcolor:'#162035',tickfont:{color:'#3d5580'},zerolinecolor:'#1d2d4a'},
+    yaxis:{title:{text:'PC2',font:{color:'#3d5580',size:12}},gridcolor:'#162035',tickfont:{color:'#3d5580'},zerolinecolor:'#1d2d4a'}
+  }),CFG);
+}
+function drawClusterPie(){
+  const type=sel('cpie-type'), names=R.kmeans.cluster_names;
+  Plotly.react('p-cluster-pie',[{labels:names,values:R.kmeans.cluster_counts,
+    type:'pie',hole:type==='donut'?0.55:0,
+    marker:{colors:CK.map(c=>c+'cc'),line:{color:'#04080f',width:2}},
+    textinfo:'label+percent',textfont:{color:'#dde8f5',size:11},
+    hovertemplate:'<b>%{label}</b><br>%{value} coins (%{percent})<extra></extra>'
+  }],BL({margin:{t:10,r:10,b:10,l:10},showlegend:true}),CFG);
+}
+function drawClusterStat(){
+  const metric=sel('cstat-metric'), names=R.kmeans.cluster_names;
+  const metricLabel={avg_mc:'Avg Market Cap',avg_vol:'Avg Volume 24h',avg_price:'Avg Price (USD)',avg_ytd:'Avg YTD %'};
+  const vals=R.kmeans.cluster_stats.map(s=>s[metric]||0);
+  Plotly.react('p-cluster-stat',[{
+    x:names, y:vals, type:'bar',
+    marker:{color:CK.map(c=>c+'55'),line:{color:CK,width:1.5}},
+    text:vals.map(v=>metric==='avg_ytd'?v.toFixed(1)+'%':'$'+fmtBig(v)),
+    textposition:'outside',
+    hovertemplate:'<b>%{x}</b><br>'+metricLabel[metric]+': %{text}<extra></extra>'
+  }],BL({showlegend:false,margin:{t:30,r:10,b:50,l:65},
+    yaxis:{gridcolor:'#162035',tickfont:{color:'#3d5580'},zerolinecolor:'#1d2d4a',
+      tickformat:metric==='avg_ytd'?'.1f':'.2s',
+      tickprefix:metric==='avg_ytd'?'':'$',
+      ticksuffix:metric==='avg_ytd'?'%':''}
+  }),CFG);
+}
+function renderClustering(){
+  const sc=R.scatter, cols=sc.columns, lblMap=sc.short_labels;
+  // Populate explorer dropdowns
+  ['scatter-x','scatter-y','scatter-color'].forEach((id,i)=>{
+    const el=document.getElementById(id); el.innerHTML='';
+    cols.forEach((col,j)=>{el.innerHTML+=`<option value="${col}" ${j===(i===0?2:i===1?0:1)?'selected':''}>${lblMap[col]}</option>`;});
+  });
+  function drawExplorer(){
+    const xC=sel('scatter-x'),yC=sel('scatter-y'),clrC=sel('scatter-color');
+    const logSel=sel('scatter-log');
+    const xT=(logSel==='x'||logSel==='both')?'log':'linear';
+    const yT=(logSel==='y'||logSel==='both')?'log':'linear';
+    Plotly.react('p-explorer',[{
+      x:sc[xC],y:sc[yC],mode:'markers',type:'scatter',
+      text:sc.symbols.map((s,i)=>`<b>${s}</b><br>${sc.names[i]}<br>${lblMap[xC]}: ${Number(sc[xC][i]).toLocaleString()}<br>${lblMap[yC]}: ${Number(sc[yC][i]).toLocaleString()}`),
+      hoverinfo:'text',
+      marker:{size:7,color:sc[clrC],colorscale:[[0,'#7c3aed'],[0.5,'#00d4ff'],[1,'#00e5a0']],
+        showscale:true,colorbar:{title:{text:lblMap[clrC],font:{color:'#7a99c2',size:10}},tickfont:{color:'#7a99c2',size:10},bgcolor:'transparent',bordercolor:'#162035'},
+        line:{width:0.5,color:'#04080f'}}
+    }],BL({showlegend:false,margin:{t:10,r:90,b:60,l:70},
+      xaxis:{title:{text:lblMap[xC],font:{color:'#3d5580',size:11}},type:xT,gridcolor:'#162035',tickfont:{color:'#3d5580'},zerolinecolor:'#1d2d4a'},
+      yaxis:{title:{text:lblMap[yC],font:{color:'#3d5580',size:11}},type:yT,gridcolor:'#162035',tickfont:{color:'#3d5580'},zerolinecolor:'#1d2d4a'}
+    }),CFG);
+  }
+  drawPcaScatter(); drawClusterPie(); drawClusterStat(); 
+  drawExplorer();
+  on('pca-size',drawPcaScatter); on('pca-labels',drawPcaScatter);
+  on('cpie-type',drawClusterPie);
+  on('cstat-metric',drawClusterStat);
+  ['scatter-x','scatter-y','scatter-color','scatter-log'].forEach(id=>on(id,drawExplorer));
+  // PCA Variance Bar
+  Plotly.newPlot('p-pca-var',[{x:['PC1','PC2'],y:R.pca.explained_var.map(v=>+(v*100).toFixed(1)),type:'bar',
+    marker:{color:['rgba(0,212,255,.4)','rgba(124,58,237,.4)'],line:{color:['#00d4ff','#7c3aed'],width:1.5}},
+    text:R.pca.explained_var.map(v=>(v*100).toFixed(1)+'%'),textposition:'outside',
+    hovertemplate:'<b>%{x}</b><br>Variance: %{y:.1f}%<extra></extra>'
+  }],BL({showlegend:false,margin:{t:30,r:10,b:40,l:50},
+    yaxis:{gridcolor:'#162035',tickfont:{color:'#3d5580'},ticksuffix:'%',range:[0,105],zerolinecolor:'#1d2d4a'}
+  }),CFG);
+  document.getElementById('pca-insight-text').innerHTML=
+    `PC1 captures <strong>${(R.pca.explained_var[0]*100).toFixed(1)}%</strong> of variance. PC2 adds <strong>${(R.pca.explained_var[1]*100).toFixed(1)}%</strong>. Total = <strong>${((R.pca.explained_var[0]+R.pca.explained_var[1])*100).toFixed(1)}%</strong>.`;
+  // Cluster table
+  const rows=R.kmeans.cluster_stats.flatMap(cs=>(cs.samples||[]).map(s=>({...s,cluster:cs.cluster,cname:cs.name})));
+  document.getElementById('cluster-table').innerHTML=
+    `<tr><th>Symbol</th><th>Name</th><th>Cluster</th><th>Price</th><th>Market Cap</th><th>Vol 24h</th><th>YTD %</th></tr>`+
+    rows.map(r=>{const ytd=+(r['Year Till Date Price Change Percentage']||0);
+      return`<tr><td><span class="tag tag-b">${r.Symbol||'—'}</span></td><td>${r.Name||'—'}</td>
+        <td><span class="tag" style="background:${CK[r.cluster]}22;color:${CK[r.cluster]}">${r.cname}</span></td>
+        <td>$${(r['Price Usd']||0).toLocaleString(undefined,{maximumFractionDigits:4})}</td>
+        <td>$${fmtBig(r['Market Cap']||0)}</td><td>$${fmtBig(r['volume 24h']||0)}</td>
+        <td><span class="tag ${ytd>=0?'tag-g':'tag-r'}">${ytd>=0?'+':''}${ytd.toFixed(1)}%</span></td></tr>`;}).join('');
+}
+
+// ══════════════════════════ PRICE ANALYSIS ══════
+function drawPriceLine(){
+  const yKey=sel('pline-y'), mode=sel('pline-type');
+  const datasets={
+    price:{labels:R.price_timeline.labels,values:R.price_timeline.values,label:'Price (USD)',color:'#00d4ff',prefix:'$',fmt:',.0f'},
+    change:{labels:R.change_hist.labels,values:R.change_hist.counts,label:'Daily Change Count',color:'#00e5a0',prefix:'',fmt:''},
+    vol:{labels:R.rolling_vol.labels,values:R.rolling_vol.values,label:'30d Volatility %',color:'#f59e0b',prefix:'',fmt:'.2f'}
+  };
+  const ds=datasets[yKey];
+  const isBar=(yKey==='change');
+  Plotly.react('p-price-line',[isBar?{
+    x:ds.labels,y:ds.values,type:'bar',
+    marker:{color:'rgba(0,229,160,.4)',line:{color:'#00e5a0',width:1.5}},
+    hovertemplate:'<b>%{x}</b><br>Count: %{y}<extra></extra>'
+  }:{
+    x:ds.labels,y:ds.values,type:'scatter',mode,
+    name:ds.label,line:{color:ds.color,width:1.5},
+    fill:'tozeroy',fillcolor:ds.color+'0d',
+    hovertemplate:'<b>%{x}</b><br>'+ds.label+': '+ds.prefix+'%{y:'+ds.fmt+'}<extra></extra>'
+  }],BL({showlegend:false,margin:{t:10,r:20,b:60,l:80},
+    xaxis:{gridcolor:'#162035',tickfont:{color:'#3d5580'},nticks:12,zerolinecolor:'#1d2d4a'},
+    yaxis:{gridcolor:'#162035',tickfont:{color:'#3d5580'},tickprefix:ds.prefix,
+      tickformat:ds.fmt,zerolinecolor:'#1d2d4a',
+      title:{text:ds.label,font:{color:'#3d5580',size:10}}}
+  }),CFG);
+}
+function drawChangeHist(){
+  const isH=sel('chghist-orient')==='h';
+  const chgC=R.change_hist.counts.map((_,i)=>i<5?'#ff4466':'#00e5a0');
+  const trace={type:'bar',marker:{color:chgC.map(c=>c+'55'),line:{color:chgC,width:1.5}},
+    hovertemplate:'<b>%{'+(isH?'y':'x')+'}</b><br>Days: %{'+(isH?'x':'y')+'}<extra></extra>'};
+  if(isH){trace.y=R.change_hist.labels;trace.x=R.change_hist.counts;trace.orientation='h';}
+  else{trace.x=R.change_hist.labels;trace.y=R.change_hist.counts;}
+  Plotly.react('p-change-hist',[trace],BL({showlegend:false,margin:{t:10,r:10,b:isH?40:60,l:isH?90:50},
+    xaxis:{gridcolor:'#162035',tickfont:{color:'#3d5580',size:10},zerolinecolor:'#1d2d4a'},
+    yaxis:{gridcolor:'#162035',tickfont:{color:'#3d5580'},zerolinecolor:'#1d2d4a'}}),CFG);
+}
+function drawMonthly(){
+  const type = sel('monthly-type'),
+        isH = sel('monthly-orient') === 'h';
+
+  if(type === 'line'){
+
+    Plotly.react('p-monthly',[{
+      x: R.monthly_avg.labels,
+      y: R.monthly_avg.values,
+      type: 'scatter',
+      mode: 'lines+markers',
+
+      line:{
+        color:'#7c3aed',
+        width:2
+      },
+
+      marker:{
+        color:'#a78bfa',
+        size:5
+      },
+
+      fill:'tozeroy',
+      fillcolor:'rgba(124,58,237,.07)',
+
+      hovertemplate:
+        '<b>%{x}</b><br>Avg Price: $%{y:,.2f}<extra></extra>'
+
+    }],
+
+    BL({
+      showlegend:false,
+      margin:{t:10,r:10,b:70,l:70},
+
+      xaxis:{
+        gridcolor:'#162035',
+        tickfont:{color:'#3d5580',size:9},
+        nticks:8,
+        zerolinecolor:'#1d2d4a'
+      },
+
+      yaxis:{
+        gridcolor:'#162035',
+        tickfont:{color:'#3d5580'},
+        tickprefix:'$',
+        tickformat:',.0f',
+        zerolinecolor:'#1d2d4a'
+      }
+
+    }),CFG);
+
+  }
+
+  else{
+
+    const trace = {
+      type:'bar',
+
+      marker:{
+        color:'rgba(124,58,237,.45)',
+        line:{
+          color:'#7c3aed',
+          width:1.5
+        }
+      },
+
+      hovertemplate:
+        '<b>%{'+(isH?'y':'x')+'}</b><br>Avg Price: $%{'+(isH?'x':'y')+',.2f}<extra></extra>'
+    };
+
+    if(isH){
+      trace.y = R.monthly_avg.labels;
+      trace.x = R.monthly_avg.values;
+      trace.orientation = 'h';
+    }
+
+    else{
+      trace.x = R.monthly_avg.labels;
+      trace.y = R.monthly_avg.values;
+    }
+
+    Plotly.react('p-monthly',[trace],
+
+    BL({
+      showlegend:false,
+      margin:{t:10,r:isH?80:10,b:isH?40:70,l:isH?130:80},
+
+      xaxis:{
+        gridcolor:'#162035',
+        tickfont:{color:'#3d5580',size:9},
+        nticks:8,
+        zerolinecolor:'#1d2d4a',
+
+        ...(isH
+          ? {tickformat:',.0f',tickprefix:'$'}
+          : {})
+      },
+
+      yaxis:{
+        gridcolor:'#162035',
+        tickfont:{color:'#3d5580'},
+        zerolinecolor:'#1d2d4a',
+
+        ...(!isH
+          ? {tickprefix:'$',tickformat:',.0f'}
+          : {})
+      }
+
+    }),CFG);
+  }
+}
+
+function drawVolatility(){
+  const type=sel('vol-type');
+  if(type==='bar'){
+    Plotly.react('p-volatility',[{x:R.rolling_vol.labels,y:R.rolling_vol.values,type:'bar',
+      marker:{color:'rgba(245,158,11,.4)',line:{color:'#f59e0b',width:1}},
+      hovertemplate:'<b>%{x}</b><br>Volatility: %{y:.2f}%<extra></extra>'
+    }],BL({showlegend:false,margin:{t:10,r:20,b:60,l:60},
+      xaxis:{gridcolor:'#162035',tickfont:{color:'#3d5580'},nticks:10,zerolinecolor:'#1d2d4a'},
+      yaxis:{gridcolor:'#162035',tickfont:{color:'#3d5580'},ticksuffix:'%',zerolinecolor:'#1d2d4a'}
+    }),CFG);
+  } else {
+    Plotly.react('p-volatility',[{x:R.rolling_vol.labels,y:R.rolling_vol.values,type:'scatter',mode:type,
+      line:{color:'#f59e0b',width:1.5},marker:{color:'#f59e0b',size:4},
+      fill:'tozeroy',fillcolor:'rgba(245,158,11,.07)',
+      hovertemplate:'<b>%{x}</b><br>Volatility: %{y:.2f}%<extra></extra>'
+    }],BL({showlegend:false,margin:{t:10,r:20,b:60,l:60},
+      xaxis:{gridcolor:'#162035',tickfont:{color:'#3d5580'},nticks:10,zerolinecolor:'#1d2d4a'},
+      yaxis:{gridcolor:'#162035',tickfont:{color:'#3d5580'},ticksuffix:'%',zerolinecolor:'#1d2d4a'}
+    }),CFG);
+  }
+}
+function renderPrice(){
+  const pk=R.price_kpis;
+  document.getElementById('kpi-price').innerHTML=
+    edaKpi('All-Time Low','$'+pk.min_price.toLocaleString(),'#ff4466','#ff7b00','📉')+
+    edaKpi('All-Time High','$'+pk.max_price.toLocaleString(),'#00e5a0','#00d4ff','📈')+
+    edaKpi('Avg Daily Price','$'+pk.avg_price.toLocaleString(),'#00d4ff','#7c3aed','💲')+
+    edaKpi('Avg Daily Change',pk.avg_change+'%',pk.avg_change>=0?'#00e5a0':'#ff4466','#00d4ff','±')+
+    edaKpi('Positive Days',pk.pos_days+'/'+pk.total_days,'#f59e0b','#ff7b00','☀️');
+  drawPriceLine(); drawChangeHist(); drawMonthly(); drawVolatility();
+  on('pline-y',drawPriceLine); on('pline-type',drawPriceLine);
+  on('chghist-orient',drawChangeHist);
+  on('monthly-type',drawMonthly); on('monthly-orient',drawMonthly);
+  on('vol-type',drawVolatility);
+}
+
+// ══════════════════════════ INSIGHTS ══════
+function renderInsights(){
+  const km=R.kmeans,pca=R.pca,pk=R.price_kpis,kpi=R.overview_kpis,me=R.market_eda;
+  document.getElementById('ins-market').innerHTML=[
+    `<strong>${kpi.total_coins.toLocaleString()} cryptocurrencies</strong> analysed. Market cap is highly right-skewed.`,
+    `BTC Dominance: <strong>${kpi.btc_dominance}%</strong>. Top 6 coins control the majority of total market cap.`,
+    `Market cap range: <strong>$${fmtBig(me['Market Cap'].min)}</strong> → <strong>$${fmtBig(me['Market Cap'].max)}</strong>. Std dev $${fmtBig(me['Market Cap'].std)}.`,
+    `Average YTD change: <strong>${kpi.avg_ytd}%</strong>. Median is more informative due to outlier skew.`
+  ].map(t=>ins(t)).join('');
+  document.getElementById('ins-ml').innerHTML=[
+    `<strong>K-Means (k=${km.k})</strong>: ${km.cluster_names.join(', ')}. Sizes: ${km.cluster_counts.join(' / ')}.`,
+    `<strong>Silhouette Score: ${km.silhouette}</strong> — values near 0.35+ indicate reasonable separation.`,
+    `<strong>PCA</strong> captured <strong>${((pca.explained_var[0]+pca.explained_var[1])*100).toFixed(1)}%</strong> of variance in 2D.`,
+    `<strong>Inertia: ${km.inertia.toLocaleString()}</strong> — within-cluster sum of squared distances.`
+  ].map(t=>ins(t,'p')).join('');
+  document.getElementById('ins-price').innerHTML=[
+    `Price range: <strong>$${pk.min_price.toLocaleString()}</strong> → <strong>$${pk.max_price.toLocaleString()}</strong> across <strong>${pk.total_days.toLocaleString()}</strong> days.`,
+    `<strong>${pk.pos_days}</strong> positive days vs <strong>${pk.total_days-pk.pos_days}</strong> negative days.`,
+    `Avg daily change: <strong>${pk.avg_change}%</strong>. Annualised volatility: <strong>${pk.annualized_vol}%</strong>.`,
+    `Rolling 30d volatility reveals distinct bull/bear regimes.`
+  ].map(t=>ins(t,'g')).join('');
+  document.getElementById('ins-model').innerHTML=
+    `<div class="pill-row">${pill('sklearn','library')}${pill('StandardScaler','preprocessing')}${pill('log1p','transform')}</div>
+    <div class="pill-row">${pill('PCA(n=2)','dim reduction','p')}${pill('KMeans(k='+km.k+')','clustering','p')}</div>
+    <div class="pill-row">${pill(km.silhouette,'silhouette','g')}${pill(km.inertia.toLocaleString(),'inertia','g')}</div>`+
+    ins(`Features: <strong>${pca.feature_names.join(', ')}</strong>. All transformed with log1p + StandardScaler.`);
+}
+
+// ═══════════════════════════════════════════════
+//  NAV
+// ═══════════════════════════════════════════════
+document.getElementById('nav').addEventListener('click',e=>{
+  const tab=e.target.closest('.tab'); if(!tab) return;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  tab.classList.add('active');
+  const pg=document.getElementById(tab.dataset.page);
+  if(pg) pg.classList.add('active');
+  setTimeout(()=>{
+    document.querySelectorAll('.page.active [id^="p-"]').forEach(el=>{
+      if(el.classList&&el.classList.contains('plotly-graph-div')) Plotly.Plots.resize(el);
+    });
+  },60);
+});
+</script>
+</body>
+</html>
